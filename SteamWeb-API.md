@@ -1,4 +1,4 @@
-This is a copy of the docs at https://bitbucket.org/Aerizeon/steamweb
+This is based on the docs at https://bitbucket.org/Aerizeon/steamweb
 
 # SteamWeb API
 
