@@ -1,10 +1,10 @@
 This is a copy of the docs at https://bitbucket.org/Aerizeon/steamweb
 
-# SteamWeb Api#
+# SteamWeb Api
 
 This is an overview of the Steam Web API used in the Steam iOS and Android Apps, as well as on [Steam Chat](http://steamcommunity.com/chat)
 
-## Preface ##
+## Preface
 
 Steam's Web API consists mostly of long-polled POST requests, although some commands require GET requests. 
 
@@ -13,7 +13,7 @@ Requests made via POST require the request data to be passed as URLEncoded POST 
 All responses are JSON encoded, and vary in format 
 
 
-## Authentication ##
+## Authentication
 
 Logging in on the Steam Android/iOS App is normally consists of the following steps
 
@@ -24,7 +24,7 @@ Logging in on the Steam Android/iOS App is normally consists of the following st
 
 It is possible, however to hard code the logic embedded within the page
 
-### Request a RSA Key ###
+### Request a RSA Key
 **Request:** 
 
 POST https://steamcommunity.com/mobilelogin/getrsakey/
@@ -46,36 +46,20 @@ token_gid: 		[Required, STR] unknown
 ```
 You must keep the modulus, exponent, and timesamp, as they are used later.
 
-### Request Login ###
+### Request Login
 In order to log into the service, you must first:
 
 * Encrypt the user's password using RSA with the exponent and modulus returned in the first section
 * Determine which steam universe you wish to use
 * If a previous login failed because of steamguard, CAPTCHA, or two-factor authentication, you must send the relevant values here.
 
-In order to encrypt the password, you must set up a RSA Cryptosystem with the Modulus, Exponent, and you **MUST** use PKCS1,* not* OAEP
-
-The following is an excerpt from a C# project that properly encodes the password.
-
-
-```
-#!c#
-RSACryptoServiceProvider RSA = new RSACryptoServiceProvider();
-
-RSA.ImportParameters(new RSAParameters
-{
-	Modulus = HexToBytes(Result.publickey_mod),
-	Exponent = HexToBytes(Result.publickey_exp)
-});
-string EncryptedPassword = Convert.ToBase64String(RSA.Encrypt(Encoding.UTF8.GetBytes("MyPasswordHere"), false));
-```
-
-once the password has been properly encoded, a steam universe must be chosen which determines which set of base URLs you will use after login.
+In order to encrypt the password, you must set up a RSA Cryptosystem with the Modulus, Exponent, and you **MUST** use PKCS1, **not** OAEP!
+Once the password has been properly encoded, a steam universe must be chosen which determines which set of base URLs you will use after login.
 You can choose between Public, Beta, and an Internal/Alpha universe.
 
-* Public: DE45CD61
+* Public:  DE45CD61
 * Private: 7DC60112
-* Alpha: E77327FA
+* Alpha:   E77327FA
 
 The default and best choice is public, which is what will be used here.
 
@@ -90,11 +74,11 @@ password:			[Required, STR] Base64-encoded RSA encrypted password of the local u
 username:			[Required, STR] Plain-text username of the local user
 rsatimestamp:		[Required, INT] The timestamp returned by the RSA Key request above.
 oauth_client_id:	[Required, STR] The Steam Universe value chosen above.
-twofactorcode:		[Optional, STR] The two factor authorization code for the user. Only required if a previous login attempt failed with requires_twofactor set to true
+twofactorcode:		[Requited, STR] The two factor authorization code for the user or "".
 emailauth:			[Optional, STR] The steamguard code for the user. Only required if a previous login attempt failed with requires_emailauth set to true
 loginfriendlyname:	[Optional, STR] A web-safe name for the client. The original value is "Steam Mobile Client"
-CAPTCHAgid: 		[Optional, STR] The GID of the CAPTCHA that was requested. Only required if a previous login attempt failed with CAPTCHA_needed or bad_CAPTCHA set to true
-CAPTCHA_text: 		[Optional, STR] The text of the CAPTCHA that was requested. Only required if a previous login attempt failed with CAPTCHA_needed or bad_CAPTCHA set to true
+captchagid: 		[Optional, STR] The GID of the CAPTCHA that was requested. Only required if a previous login attempt failed with CAPTCHA_needed or bad_CAPTCHA set to true
+captcha_text: 		[Optional, STR] The text of the CAPTCHA that was requested. Only required if a previous login attempt failed with CAPTCHA_needed or bad_CAPTCHA set to true
 remember_login: 	[Optional, BOOL] Indicates whether the server will attempt to set a cookie to remember the user.
 donotcache: 		[Optional, STR] The current time in milliseconds. Ignored by server; Only used for internet explorer AJAX requests (I think).
 ```
@@ -105,9 +89,9 @@ success:			[Required, BOOL] Indicates whether the authentication request succeed
 login_complete: 	[Required, BOOL] Indicates whether the authentication request completed, or additional authorization information is required.
 requires_twofactor: [Required, BOOL] Indicates whether or not the login must be resubmitted with a twofactor code
 emailauth_needed: 	[Required, BOOL] Indicates whether or not the login must be resubmitted with a email code
-CAPTCHA_needed:		[Required, BOOL] Indicates whether or not the login must be resubmitted with a CAPTCHA code. The image is generated from the GID
-bad_CAPTCHA:		[Required, BOOL] Indicates whether or not the previously tried CAPTCHA was invalid.
-CAPTCHA_gid:		[Optional, STR]	The GID for the CAPTCHA to be submitted on the next login attempt. This must be submitted along with the CAPTCHA text for verification.
+captcha_needed:		[Required, BOOL] Indicates whether or not the login must be resubmitted with a CAPTCHA code. The image is generated from the GID
+bad_captcha:		[Required, BOOL] Indicates whether or not the previously tried CAPTCHA was invalid.
+captcha_gid:		[Optional, STR]	The GID for the CAPTCHA to be submitted on the next login attempt. This must be submitted along with the CAPTCHA text for verification.
 message: 			[Optional, STR] The type of email authentication required. Usually the value is "steamguard", but could also indicate the twofactor type.
 emaildomain: 		[Optional, STR] The domain of the email that the authorization/steamguard message was sent to
 emailsteamid: 		[Optional, STR] The SteamID of the account the email was generated for.
@@ -123,7 +107,7 @@ oauth: 				[Optional, OBJ] OAuth information container. The oauth_token must be 
 CAPTCHA images can be generated via https://steamcommunity.com/public/CAPTCHA.php?gid=<GID_HERE>
 The GID must be kept in memory until the login is resubmitted in order for the CAPTCHA to be verified.
 
-## UMQ  Requests ##
+## UMQ  Requests
 Once the login succeeds, the values in the 'oauth' array must be saved on the disk, as well as in memory. The disk-saved version is used to skip the login process in the future, and the memory-saved version is used for all requests from this point on. 
 
 Depending on the Universe you chose in the login command, you can chose from several base URLs for the commands. The options are:
@@ -142,7 +126,7 @@ All secure versions use SSL/TLS, regardless of port.
 
 The default universe is Public, and will be assumed.
 
-### UMQ Authentication ###
+### UMQ Authentication
 
 **Request:**
 
@@ -165,7 +149,7 @@ The UMQID returned by this request should only be stored temporarily, as it expi
 
 Any requests beyond this point can be performed in any order.
 
-### UMQ Poll ##
+### UMQ Poll
 This request does most of the heavy lifting. You place a long poll request to it (the timeout is specified in the request), and it returns when data is available. 
 Returned events include the following:
 
@@ -275,7 +259,7 @@ type:	[Required, STR] "my_emote"
 NOT USED/UNKNOWN
 ```
 
-### UMQ PollStatus###
+### UMQ PollStatus
 
 This request appears to be similar to **UMQ Poll** except that it takes a steamID + UMQID instead of an OAuth token + UMQID, and returns SteamIDs by default, instead of AccountIDs
 Internally, this is labelled as the "insecure" poll, and is only used with an insecure base URL, however it can be used with both secure and insecure base URLs
@@ -342,7 +326,7 @@ im_id:			[Required, STR] The C2DM IMID. Only used when im_enable is set to true
 Unknown
 ```
 
-### UMQ ServerInfo ###
+### UMQ ServerInfo
 Returns the current server time as a unix timestamp, and as a string
 
 **Request:**
@@ -360,7 +344,7 @@ servertime: 		[Required, INT] A UNIX timestamp indicating the current server tim
 servertimestring:	[Required, STR] The current server time in an expanded format. Ex: "Thu Sep 25 17:57:38 2014"
 ```
 
-### UMQ Logoff ###
+### UMQ Logoff
 
 **Request:**
 
@@ -374,9 +358,9 @@ POST <BASE_URL>/ISteamWebUserPresenceOAuth/Logoff/v0001
 ```text
 ```
 
-## OAuth Requests ##
+## OAuth Requests
 
-### OAuth FriendList ###
+### OAuth FriendList
 
 Used to get a list of friends for the local user. Does not return any status information.
 
@@ -402,7 +386,7 @@ friends:	[Required, ARR] An array of friend information containers
 }
 ```
 
-### OAuth UserSummaries ##
+### OAuth UserSummaries
 
 Used to get user status information based on the steamIDs passed, and their relationships to the local user.
 
@@ -446,7 +430,7 @@ players:	[Required, ARR] An array of player information containers
 }
 ```
 
-### OAuth GroupList ###
+### OAuth GroupList
 
 **Request:**
 
@@ -462,7 +446,7 @@ steamid:		[Required, STR] The SteamID64 of the local user
 ```text
 ```
 
-### OAUTH GroupSummaries ###
+### OAUTH GroupSummaries
 
 **Request:**
 
@@ -478,7 +462,7 @@ steamids:		[Required, STR] A comma-separated list of SteamID64 values to be quer
 ```text
 ```
 
-### OAUTH AppInfo ###
+### OAUTH AppInfo
 
 **Request:**
 
