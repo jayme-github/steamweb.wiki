@@ -96,11 +96,12 @@ message: 			[Optional, STR] The type of email authentication required. Usually t
 emaildomain: 		[Optional, STR] The domain of the email that the authorization/steamguard message was sent to
 emailsteamid: 		[Optional, STR] The SteamID of the account the email was generated for.
 redirect_uri: 		[Optional, STR] Specifically used inside the android/iOS app to indicate that the login was successful. This redirects the hooked browser to custom code to read the result.
-oauth: 				[Optional, OBJ] OAuth information container. The oauth_token must be persisted in order to skip the login process.
+oauth: 				[Optional, STR] OAuth information (JSON). The oauth_token must be persisted in order to skip the login process.
 {
 	steamid:		[Required, STR] The user's SteamID
 	oauth_token:	[Required, STR] The OAuth token used for repeat authentication, and all secure requests. MUST BE PERSISTANT.
-	webcookie:		[Required, STR] Cookie used to maintain secure access to steam's normal services (store, profile, settings, etc). This is to be set whenever a steam page is loaded.
+	wgtoken_secure:		[Required, STR] Cookie used to maintain secure access to steam's normal services (store, profile, settings, etc). This is to be set whenever a steam page is loaded (stored as cookie:steamLoginSecure="<SteamID>||<wgtoken_secure>").
+	wgtoken:		[Required, STR] Cookie used to maintain access to steam's public services. This is to be set whenever a steam page is loaded (steamLogin="<SteamID>||<wgtoken_secure>").
 }
 ```
 
